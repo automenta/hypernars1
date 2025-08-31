@@ -1,39 +1,39 @@
-import {beforeEach, describe, expect, jest, test} from '@jest/globals';
+import {afterEach, beforeEach, describe, expect, jest, test} from '@jest/globals';
 import {OptimizedIndex} from './OptimizedIndex.js';
 import {Hyperedge} from '../support/Hyperedge.js';
-
-// Mock NAR system and its components
-const mockNar = {
-    config: {
-        derivationCacheSize: 100,
-        questionCacheTTL: 500,
-        activeConceptsSize: 10,
-    },
-    hypergraph: new Map(),
-};
+import {cleanupTestNar, setupTestNar} from "../testing/testUtils.js";
 
 describe('OptimizedIndex', () => {
+    let nar;
     let index;
     let hyperedges;
 
     beforeEach(() => {
+        const setup = setupTestNar({mock: true});
+        nar = setup.nar;
+        nar.hypergraph = nar.state.hypergraph; // for compatibility with Hyperedge constructor
+
         // Reset hypergraph and create a fresh index for each test
-        mockNar.hypergraph.clear();
-        index = new OptimizedIndex(mockNar);
+        nar.hypergraph.clear();
+        index = new OptimizedIndex(nar);
 
         // Create and add some sample hyperedges
         hyperedges = [
-            new Hyperedge(mockNar, 'h1', 'Term', ['apple']),
-            new Hyperedge(mockNar, 'h2', 'Term', ['apply']),
-            new Hyperedge(mockNar, 'h3', 'Term', ['banana']),
-            new Hyperedge(mockNar, 'h4', 'Inheritance', ['apple', 'fruit']),
-            new Hyperedge(mockNar, 'h5', 'Similarity', ['apple', 'banana']),
+            new Hyperedge(nar, 'h1', 'Term', ['apple']),
+            new Hyperedge(nar, 'h2', 'Term', ['apply']),
+            new Hyperedge(nar, 'h3', 'Term', ['banana']),
+            new Hyperedge(nar, 'h4', 'Inheritance', ['apple', 'fruit']),
+            new Hyperedge(nar, 'h5', 'Similarity', ['apple', 'banana']),
         ];
 
         hyperedges.forEach(h => {
-            mockNar.hypergraph.set(h.id, h);
+            nar.hypergraph.set(h.id, h);
             index.addToIndex(h);
         });
+    });
+
+    afterEach(() => {
+        cleanupTestNar();
     });
 
     test('should add and retrieve hyperedges directly', () => {

@@ -1,70 +1,43 @@
 import {beforeEach, describe, expect, it, jest} from '@jest/globals';
 import {CognitiveExecutive} from './CognitiveExecutive.js';
 
-// Mock NAR system and its components
-const mockNar = {
-    state: {
-        hypergraph: new Map(),
-        eventQueue: {heap: []},
-        questionPromises: new Map(),
-        activations: new Map(),
-        currentStep: 0,
-    },
-    config: {
-        inferenceThreshold: 0.2,
-        budgetThreshold: 0.1,
-        maxPathLength: 10,
-        questionTimeout: 5000,
-        knowledgeTTL: 10000,
-        cognitiveExecutive: {}, // for custom configs
-        ruleConfig: {},
-    },
-    derivationEngine: {
-        getAndResetInferenceCount: jest.fn().mockReturnValue(100),
-        rules: new Map(),
-    },
-    questionHandler: {
-        getAndResetQuestionResponseTimes: jest.fn().mockReturnValue([1000]),
-    },
-    api: {
-        removeHyperedge: jest.fn(),
-    },
-    conceptFormation: {
-        discoverNewConcepts: jest.fn(),
-    },
-    on: jest.fn(),
-    emit: jest.fn(),
-};
+import {cleanupTestNar, createMockHyperedgeForNar, setupTestNar} from "../testing/testUtils.js";
 
-// Helper to create a mock hyperedge
-const createMockHyperedge = (id, truthExpectation, lastAccess) => {
-    const edge = {
-        id,
-        getTruthExpectation: () => truthExpectation,
-    };
-    mockNar.state.hypergraph.set(id, edge);
-    mockNar.state.activations.set(id, lastAccess);
-    return edge;
-};
 
+
+import {afterEach} from "@jest/globals";
 
 describe('CognitiveExecutive', () => {
+    let nar;
     let executive;
+    let createMockHyperedge;
 
     beforeEach(() => {
-        // Reset mocks and state
-        jest.clearAllMocks();
-        mockNar.state.hypergraph.clear();
-        mockNar.state.eventQueue.heap = [];
-        mockNar.state.questionPromises.clear();
-        mockNar.state.activations.clear();
-        mockNar.config.inferenceThreshold = 0.2;
-        mockNar.config.budgetThreshold = 0.1;
-        mockNar.config.maxPathLength = 10;
-        mockNar.derivationEngine.rules.clear();
+        const setup = setupTestNar({mock: true});
+        nar = setup.nar;
+        executive = new CognitiveExecutive(nar);
+        createMockHyperedge = (id, truthExpectation, lastAccess) => {
+            return createMockHyperedgeForNar(nar)(id, 'TestEdge', [], {
+                lastAccess,
+                getTruthExpectation: () => truthExpectation,
+            });
+        };
 
-        executive = new CognitiveExecutive(mockNar);
+        // Reset mocks and state
+        nar.state.hypergraph.clear();
+        nar.state.eventQueue.heap = [];
+        nar.state.questionPromises.clear();
+        nar.state.activations.clear();
+        nar.config.inferenceThreshold = 0.2;
+        nar.config.budgetThreshold = 0.1;
+        nar.config.maxPathLength = 10;
+        nar.derivationEngine.rules.clear();
+
         executive.lastMetricTimestamp = Date.now() - 1000; // Set to 1s ago
+    });
+
+    afterEach(() => {
+        cleanupTestNar();
     });
 
     describe('Initialization', () => {
@@ -75,17 +48,17 @@ describe('CognitiveExecutive', () => {
 
         it('should allow overriding default configuration', () => {
             const customConfig = {MAINTENANCE_INTERVAL: 200};
-            const customNar = {...mockNar, config: {...mockNar.config, cognitiveExecutive: customConfig}};
-            const customExecutive = new CognitiveExecutive(customNar, customConfig);
+            nar.config.cognitiveExecutive = customConfig;
+            const customExecutive = new CognitiveExecutive(nar, customConfig);
             expect(customExecutive.config.MAINTENANCE_INTERVAL).toBe(200);
         });
     });
 
     describe('Self-Monitoring and Adaptation', () => {
         it('should calculate system metrics correctly', () => {
-            mockNar.derivationEngine.getAndResetInferenceCount.mockReturnValue(50);
+            nar.derivationEngine.getAndResetInferenceCount.mockReturnValue(50);
             executive.contradictionCount = 2;
-            mockNar.state.eventQueue.heap = new Array(500);
+            nar.state.eventQueue.heap = new Array(500);
 
             const metrics = executive._calculateMetrics();
 
@@ -108,15 +81,15 @@ describe('CognitiveExecutive', () => {
         });
 
         it('should adapt reasoning parameters for high contradictions', () => {
-            const initialThreshold = mockNar.config.inferenceThreshold;
+            const initialThreshold = nar.config.inferenceThreshold;
             executive._adaptReasoningParameters(['high-contradictions'], {});
-            expect(mockNar.config.inferenceThreshold).toBeGreaterThan(initialThreshold);
+            expect(nar.config.inferenceThreshold).toBeGreaterThan(initialThreshold);
         });
 
         it('should adapt reasoning parameters for low inference rate', () => {
-            const initialThreshold = mockNar.config.inferenceThreshold;
+            const initialThreshold = nar.config.inferenceThreshold;
             executive._adaptReasoningParameters(['low-inference-rate'], {});
-            expect(mockNar.config.inferenceThreshold).toBeLessThan(initialThreshold);
+            expect(nar.config.inferenceThreshold).toBeLessThan(initialThreshold);
         });
     });
 
@@ -136,7 +109,7 @@ describe('CognitiveExecutive', () => {
         });
 
         it('should adjust focus to question-answering', () => {
-            mockNar.state.questionPromises.set('q1', {});
+            nar.state.questionPromises.set('q1', {});
             executive._adjustReasoningFocus({});
             expect(executive.currentFocus).toBe('question-answering');
         });
@@ -161,8 +134,8 @@ describe('CognitiveExecutive', () => {
         });
 
         it('should adapt rule priorities based on efficiency', () => {
-            mockNar.derivationEngine.rules.set('EfficientRule', {priority: 0.5});
-            mockNar.derivationEngine.rules.set('InefficientRule', {priority: 0.5});
+            nar.derivationEngine.rules.set('EfficientRule', {priority: 0.5});
+            nar.derivationEngine.rules.set('InefficientRule', {priority: 0.5});
             executive.rulePerformance.set('EfficientRule', {successes: 9, attempts: 10, totalCost: 100, totalValue: 9});
             executive.rulePerformance.set('InefficientRule', {
                 successes: 1,
@@ -173,8 +146,8 @@ describe('CognitiveExecutive', () => {
 
             executive.adaptRulePriorities();
 
-            const efficientRule = mockNar.derivationEngine.rules.get('EfficientRule');
-            const inefficientRule = mockNar.derivationEngine.rules.get('InefficientRule');
+            const efficientRule = nar.derivationEngine.rules.get('EfficientRule');
+            const inefficientRule = nar.derivationEngine.rules.get('InefficientRule');
             expect(efficientRule.priority).toBeGreaterThan(0.5);
             expect(inefficientRule.priority).toBeLessThan(0.5);
         });
@@ -197,9 +170,9 @@ describe('CognitiveExecutive', () => {
 
             executive._pruneLowValueKnowledge();
 
-            expect(mockNar.api.removeHyperedge).toHaveBeenCalledWith('oldAndWeak');
-            expect(mockNar.api.removeHyperedge).not.toHaveBeenCalledWith('recentButWeak');
-            expect(mockNar.api.removeHyperedge).not.toHaveBeenCalledWith('oldButStrong');
+            expect(nar.api.removeHyperedge).toHaveBeenCalledWith('oldAndWeak');
+            expect(nar.api.removeHyperedge).not.toHaveBeenCalledWith('recentButWeak');
+            expect(nar.api.removeHyperedge).not.toHaveBeenCalledWith('oldButStrong');
         });
     });
 });
