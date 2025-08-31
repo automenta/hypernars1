@@ -1,16 +1,21 @@
-import {beforeEach, describe, expect, it} from '@jest/globals';
-import {NAR} from '../NAR.js';
+import {afterEach, beforeEach, describe, expect, it} from '@jest/globals';
 import {SimpleMemoryManager} from './SimpleMemoryManager.js';
 import {Budget} from '../support/Budget.js';
+import {cleanupTestNar, setupTestNar} from '../testing/testUtils.js';
 
 describe('SimpleMemoryManager', () => {
     let nar;
     let memoryManager;
+    let reviseSpy;
 
     beforeEach(() => {
         // We can use the default NARHyper, which uses SimpleMemoryManager
-        nar = new NAR();
+        ({nar, reviseSpy} = setupTestNar({config: {useAdvanced: false}}));
         memoryManager = nar.memoryManager;
+    });
+
+    afterEach(() => {
+        cleanupTestNar();
     });
 
     it('should be an instance of SimpleMemoryManager', () => {

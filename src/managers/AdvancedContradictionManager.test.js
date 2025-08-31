@@ -1,12 +1,17 @@
-import {beforeEach, describe, expect, it} from '@jest/globals';
-import {NAR} from '../NAR.js';
+import {afterEach, beforeEach, describe, expect, it} from '@jest/globals';
 import {TruthValue} from '../support/TruthValue.js';
+import {cleanupTestNar, setupTestNar} from '../testing/testUtils.js';
 
 describe('AdvancedContradictionManager', () => {
     let nar;
+    let reviseSpy;
 
     beforeEach(() => {
-        nar = new NAR({useAdvanced: true});
+        ({nar, reviseSpy} = setupTestNar());
+    });
+
+    afterEach(() => {
+        cleanupTestNar();
     });
 
     it('should merge contradictory beliefs upon introduction', () => {

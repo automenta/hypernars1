@@ -1,29 +1,31 @@
-import {afterEach, describe, expect, it, jest} from '@jest/globals';
+import {afterEach, describe, expect, it, jest, test} from '@jest/globals';
 import {NAR} from '../NAR.js';
 import {AdvancedMemoryManager} from './AdvancedMemoryManager.js';
 import {id} from '../support/utils.js';
 import {Budget} from '../support/Budget.js';
+import {cleanupTestNar, setupTestNar, withFakeTimers} from '../testing/testUtils.js';
 
 describe('AdvancedMemoryManager', () => {
     afterEach(() => {
-        jest.useRealTimers();
+        cleanupTestNar();
     });
 
     it('should be configurable in NARHyper', () => {
-        const nar = new NAR({
-            useAdvanced: true,
-            modules: {
-                MemoryManager: AdvancedMemoryManager,
+        const {nar} = setupTestNar({
+            config: {
+                modules: {
+                    MemoryManager: AdvancedMemoryManager,
+                }
             }
         });
         expect(nar.memoryManager).toBeInstanceOf(AdvancedMemoryManager);
     });
 
-    it.skip('should boost importance scores for concepts in active questions', async () => {
-        jest.useFakeTimers();
-        const nar = new NAR({
-            useAdvanced: true,
-            modules: {MemoryManager: AdvancedMemoryManager}
+    it.skip('should boost importance scores for concepts in active questions', withFakeTimers(async () => {
+        const {nar} = setupTestNar({
+            config: {
+                modules: {MemoryManager: AdvancedMemoryManager}
+            }
         });
 
         const termId = id('Term', ['important_term.']);
@@ -52,16 +54,16 @@ describe('AdvancedMemoryManager', () => {
         expect(importanceScore).toBeGreaterThan(0.2);
 
         // Clean up to avoid open handles
-        jest.runAllTimers();
         await questionPromise.catch(() => {
         });
-    });
+    }));
 
     it('should adjust belief capacity based on hypergraph size', () => {
-        const nar = new NAR({
-            useAdvanced: true,
-            modules: {MemoryManager: AdvancedMemoryManager},
-            beliefCapacity: 8 // Start with a known capacity
+        const {nar} = setupTestNar({
+            config: {
+                modules: {MemoryManager: AdvancedMemoryManager},
+                beliefCapacity: 8 // Start with a known capacity
+            }
         });
 
         // Mock a large hypergraph by adding many concepts
@@ -89,14 +91,14 @@ describe('AdvancedMemoryManager', () => {
         expect(increasedCapacity).toBeGreaterThan(reducedCapacity);
     });
 
-    it('should not forget important concepts', async () => {
+    it('should not forget important concepts', withFakeTimers(async () => {
         // Un-skipping this test to verify if the new retention logic fixes it.
-        jest.useFakeTimers();
-        const nar = new NAR({
-            useAdvanced: true,
-            modules: {MemoryManager: AdvancedMemoryManager},
-            minConceptsForForgetting: 1, // Force forgetting to run
-            forgettingThreshold: 0.1,
+        const {nar} = setupTestNar({
+            config: {
+                modules: {MemoryManager: AdvancedMemoryManager},
+                minConceptsForForgetting: 1, // Force forgetting to run
+                forgettingThreshold: 0.1,
+            }
         });
 
         // Add an important concept by making it part of a question
@@ -131,19 +133,17 @@ describe('AdvancedMemoryManager', () => {
         expect(nar.state.hypergraph.has(importantTermId)).toBe(true);
 
         // Clean up to avoid open handles
-        jest.runAllTimers();
         try {
             await questionPromise;
         } catch (e) {
         } // Consume promise
-    });
+    }));
 
-    it.skip('should prioritize forgetting old, stale concepts by giving them a lower retention score', () => {
+    it.skip('should prioritize forgetting old, stale concepts by giving them a lower retention score', withFakeTimers(() => {
         // This test is flaky due to its reliance on the probabilistic nature of forgetting.
         // It's temporarily skipped to focus on other features. A better test would check the
         // retention scores directly rather than the outcome.
-        jest.useFakeTimers();
-        const nar = new NAR({useAdvanced: true, minConceptsForForgetting: 1});
+        const {nar} = setupTestNar({config: {useAdvanced: true, minConceptsForForgetting: 1}});
         const manager = nar.memoryManager;
 
         const oldTermId = nar.api.nal('old_term.');
@@ -171,13 +171,13 @@ describe('AdvancedMemoryManager', () => {
         expect(scores[oldTermId]).toBeDefined();
         expect(scores[newTermId]).toBeDefined();
         expect(scores[newTermId]).toBeGreaterThan(scores[oldTermId]);
-    });
+    }));
 
     it.skip('should prioritize keeping concepts with high-utility beliefs by giving them a higher retention score', () => {
         // This test is flaky due to its reliance on the probabilistic nature of forgetting.
         // It's temporarily skipped to focus on other features. A better test would check the
         // retention scores directly rather than the outcome.
-        const nar = new NAR({useAdvanced: true, minConceptsForForgetting: 1});
+        const {nar} = setupTestNar({config: {useAdvanced: true, minConceptsForForgetting: 1}});
         const manager = nar.memoryManager;
 
         // High utility: high truth expectation and high budget priority
@@ -210,7 +210,7 @@ describe('AdvancedMemoryManager', () => {
     });
 
     it('should allocate a higher budget for a question than for a derivation', () => {
-        const nar = new NAR({useAdvanced: true, modules: {MemoryManager: AdvancedMemoryManager}});
+        const {nar} = setupTestNar({config: {modules: {MemoryManager: AdvancedMemoryManager}}});
         const manager = nar.memoryManager;
 
         const questionTask = {type: 'question'};
@@ -224,7 +224,7 @@ describe('AdvancedMemoryManager', () => {
     });
 
     test('should boost importance for concepts that lead to success', () => {
-        const nar = new NAR({useAdvanced: true, modules: {MemoryManager: AdvancedMemoryManager}});
+        const {nar} = setupTestNar({config: {modules: {MemoryManager: AdvancedMemoryManager}}});
         const termId = nar.api.nal('successful_premise.');
         nar.memoryManager.importanceScores.set(termId, 0.1); // Set a known initial score
 
@@ -241,7 +241,7 @@ describe('AdvancedMemoryManager', () => {
     });
 
     it('should prune low-value paths from the event queue', () => {
-        const nar = new NAR({useAdvanced: true, modules: {MemoryManager: AdvancedMemoryManager}});
+        const {nar} = setupTestNar({config: {modules: {MemoryManager: AdvancedMemoryManager}}});
         const manager = nar.memoryManager;
         const queue = nar.state.eventQueue;
 

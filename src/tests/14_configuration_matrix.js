@@ -1,4 +1,4 @@
-import {createTestNar} from '../testing/testUtils.js';
+import {setupTestNar} from '../testing/testUtils.js';
 import {SimpleMemoryManager} from '../managers/SimpleMemoryManager.js';
 import {AdvancedMemoryManager} from '../managers/AdvancedMemoryManager.js';
 
@@ -15,7 +15,7 @@ export default {
             comment: 'Test basic inference with SimpleMemoryManager.',
             // We don't use the 'nar' passed by the TestRunner here.
             action: (nar) => {
-                const simpleNar = createTestNar({
+                const simpleNar = setupTestNar({
                     modules: {MemoryManager: SimpleMemoryManager}
                 });
                 simpleNar.nal('<a --> b>.');
@@ -33,7 +33,7 @@ export default {
         {
             comment: 'Test basic inference with AdvancedMemoryManager.',
             action: (nar) => {
-                const advancedNar = createTestNar({
+                const advancedNar = setupTestNar({
                     modules: {MemoryManager: AdvancedMemoryManager}
                 });
                 advancedNar.nal('<a --> b>.');

@@ -10,7 +10,16 @@ export class CoreApi {
 
     addHyperedge(type, args, options = {}) {
         const {truth, budget, priority, premises = [], derivedBy, temporal} = options;
-        const termId = id(type, args);
+
+        // Standardize simple string arguments to be Term hyperedges for consistency with the parser.
+        const processedArgs = args.map(arg => {
+            if (typeof arg === 'string' && !arg.includes('(') && !arg.includes(')')) {
+                return id('Term', [arg]);
+            }
+            return arg;
+        });
+
+        const termId = id(type, processedArgs);
         console.log('Adding hyperedge:', termId); // DEBUG
         let hyperedge = this.nar.state.hypergraph.get(termId);
 

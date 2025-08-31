@@ -3,43 +3,7 @@ import {Api} from './Api.js';
 import {TruthValue} from '../support/TruthValue.js';
 import {Budget} from '../support/Budget.js';
 import {Hyperedge} from '../support/Hyperedge.js';
-
-// Mock NAR object and its components
-const createMockNar = () => ({
-    state: {
-        hypergraph: new Map(),
-        index: {
-            addToIndex: jest.fn(),
-            removeFromIndex: jest.fn(),
-        },
-        activations: {
-            delete: jest.fn(),
-        },
-    },
-    config: {
-        beliefCapacity: 5,
-        questionTimeout: 1000,
-    },
-    expressionEvaluator: {
-        parseAndAdd: jest.fn(),
-        parseQuestion: jest.fn(),
-    },
-    memoryManager: {
-        allocateResources: jest.fn((_, params) => new Budget(params.importance || 0.5, 0.5, 0.5)),
-    },
-    contradictionManager: {
-        detectContradictions: jest.fn(),
-    },
-    propagation: {
-        propagate: jest.fn(),
-    },
-    questionHandler: {
-        checkQuestionAnswers: jest.fn(),
-    },
-    emit: jest.fn(),
-    _log: jest.fn(),
-});
-
+import {cleanupTestNar, setupTestNar} from '../testing/testUtils.js';
 
 describe('Api', () => {
     let nar;
@@ -47,16 +11,15 @@ describe('Api', () => {
     let reviseSpy;
 
     beforeEach(() => {
-        nar = createMockNar();
+        // Use the new test setup utility to create a mock NAR
+        const setup = setupTestNar({mock: true});
+        nar = setup.nar;
+        reviseSpy = setup.reviseSpy;
         api = new Api(nar);
-        // Spy on the revise method for all tests in this suite
-        reviseSpy = jest.spyOn(Hyperedge.prototype, 'revise').mockReturnValue({needsUpdate: true});
     });
 
     afterEach(() => {
-        // Restore the original method after each test
-        reviseSpy.mockRestore();
-        jest.clearAllMocks();
+        cleanupTestNar();
     });
 
     describe('Structural Operations', () => {

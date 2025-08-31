@@ -1,22 +1,24 @@
-import {describe, expect, it} from '@jest/globals';
-import {NAR} from '../NAR.js';
+import {afterEach, describe, expect, it} from '@jest/globals';
 import {TruthValue} from '../support/TruthValue.js';
 import {Budget} from '../support/Budget.js';
 import {id} from '../support/utils.js';
 import {AdvancedContradictionManager} from './AdvancedContradictionManager.js';
+import {cleanupTestNar, setupTestNar} from '../testing/testUtils.js';
 
-// Use the AdvancedContradictionManager for these tests
-const config = {
-    useAdvanced: true,
-    modules: {
-        ContradictionManager: AdvancedContradictionManager
-    }
-};
-
-describe('AdvancedContradictionManager', () => {
+describe('ContradictionManager', () => {
+    afterEach(() => {
+        cleanupTestNar();
+    });
+    // Use the AdvancedContradictionManager for these tests
+    const config = {
+        useAdvanced: true,
+        modules: {
+            ContradictionManager: AdvancedContradictionManager
+        }
+    };
 
     it('should resolve a contradiction in favor of the belief with stronger evidence', () => {
-        const nar = new NAR(config);
+        const {nar} = setupTestNar({config});
         const termId = id('Term', ['a']);
 
         // Add two contradictory beliefs
@@ -45,7 +47,7 @@ describe('AdvancedContradictionManager', () => {
     });
 
     it('should specialize a concept (split) when evidence strength is similar', () => {
-        const nar = new NAR(config);
+        const {nar} = setupTestNar({config});
         const termId = id('Term', ['b']);
 
         // Add two contradictory beliefs, making them clearly contradictory under the new rules
@@ -83,7 +85,7 @@ describe('AdvancedContradictionManager', () => {
     });
 
     it('should provide a detailed analysis of a contradiction without side-effects', () => {
-        const nar = new NAR(config);
+        const {nar} = setupTestNar({config});
         const termId = id('Term', ['c']);
 
         nar.api.addHyperedge('Term', ['c'], {truth: new TruthValue(0.9, 0.8), budget: new Budget(0.8, 0.9, 0.9)});
@@ -120,7 +122,7 @@ describe('AdvancedContradictionManager', () => {
     });
 
     it('should find and resolve all detected contradictions via resolveContradictions()', () => {
-        const nar = new NAR(config);
+        const {nar} = setupTestNar({config});
 
         // Concept 1: Mild contradiction
         const termId1 = id('Term', ['d']);
