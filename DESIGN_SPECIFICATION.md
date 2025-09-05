@@ -1,28 +1,49 @@
-# HyperNARS New Implementation: DESIGN.md
+# HyperNARS Design Specification
 
-This document provides the detailed technical blueprint for the new, clean-room reimplementation of the HyperNARS reasoning system.
+This document provides a comprehensive design specification for HyperNARS, a general-purpose reasoning system derived from NARS (Non-Axiomatic Reasoning System). The aim is to capture an ideal design that can guide future development and reimplementation efforts.
 
-## Table of Contents
+## 1. Overview
 
-1.  [System Architecture](#system-architecture)
-2.  [Core Data Structures](#core-data-structures)
-3.  [The Reasoning Cycle (Control Unit)](#the-reasoning-cycle-control-unit)
-4.  [Cognitive Managers](#cognitive-managers)
-5.  [Inference Engine](#inference-engine)
-6.  [Memory System](#memory-system)
-7.  [I/O and Public API](#io-and-public-api)
-8.  [Extension Points](#extension-points)
-9.  [System Initialization and Configuration](#system-initialization-and-configuration)
-10. [Concurrency and Parallelism](#concurrency-and-parallelism)
-11. [State Serialization and Persistence](#state-serialization-and-persistence)
-12. [Self-Governing Evolution: An Ambition for Autonomy](#self-governing-evolution-an-ambition-for-autonomy)
-13. [System Bootstrapping and Foundational Knowledge](#system-bootstrapping-and-foundational-knowledge)
-14. [Ethical Alignment and Safety](#ethical-alignment-and-safety)
-15. [Error Handling and System Resilience](#error-handling-and-system-resilience)
-16. [Interactive Debugging and Diagnostics (TUI)](#interactive-debugging-and-diagnostics-tui)
-17. [Verification Strategy](#verification-strategy)
+HyperNARS is an experimental implementation of a Non-Axiomatic Reasoning System, designed for general-purpose intelligence. It aims to process information, learn from experience, and reason under uncertainty and resource limitations, similar to human cognition. The system is built upon core NARS principles, extended with advanced mechanisms for contradiction handling, temporal reasoning, goal management, and concept formation.
 
-## 1. System Architecture
+## 2. Core Concepts and Principles
+
+HyperNARS operates on a foundation of core NARS concepts, adapted and enhanced for robust and flexible reasoning.
+
+### 2.1. Code Guidelines and Principles
+
+- Elegance
+    - abstract, modularize
+    - syntax: ternary, switch, etc
+    - consolidate
+    - deduplicate
+- No comments: rely purely on self-documenting code and meaningful identifiers
+- Latest versions of JavaScript and dependencies
+- Professional-grade, not explanatory/educational
+- Don't repeat yourself (DRY)
+
+### 2.2. Truth Value and Belief
+Every piece of knowledge (statement) in HyperNARS is associated with a truth value, representing its belief and confidence. This allows the system to reason with uncertain information and update its beliefs as new evidence emerges.
+
+### 2.3. Budget and Attention
+HyperNARS manages its computational resources using a budget system. Each piece of information competes for attention based on its importance, frequency, and recency, ensuring that the most relevant information is processed first.
+
+### 2.4. Terms, Statements, and Inferences
+Knowledge is represented as terms and statements. The system performs various inference operations (e.g., deduction, induction, abduction, analogy) to derive new knowledge from existing beliefs.
+
+### 2.5. Learning and Forgetting
+HyperNARS continuously learns from its experiences, forming new concepts and refining existing ones. It also incorporates mechanisms for forgetting less relevant or outdated information to manage its knowledge base efficiently.
+
+### 2.6. Goals and Desires
+The system can process and pursue goals, guiding its reasoning processes towards achieving desired states or outcomes. Goal management involves planning, execution, and re-evaluation based on current beliefs and environmental feedback.
+
+### 2.7. Contradiction Handling
+A critical aspect of HyperNARS is its ability to detect and resolve contradictions within its knowledge base. Advanced contradiction managers employ various strategies to reconcile conflicting beliefs, leading to more coherent and robust reasoning.
+
+### 2.8. Temporal Reasoning
+HyperNARS incorporates sophisticated temporal reasoning capabilities, allowing it to understand and reason about events, sequences, and relationships over time. This includes handling causality, concurrency, and temporal dependencies.
+
+## 3. System Architecture
 
 The new HyperNARS architecture will be designed as a modular, layered system. This approach enhances testability, extensibility, and maintainability. The design is inspired by the C4 model, focusing on components and their interactions.
 
@@ -97,16 +118,16 @@ graph TD
     classDef layer fill:#f8f8f8,stroke:#666,stroke-width:2px,stroke-dasharray: 3 3;
     class AppLayer,CogManagers,Kernel,Grounding layer;
 ```
-### 1.1. Pluggable Module Architecture
+### 3.3. Pluggable Module Architecture
 A core design principle is modularity, allowing different implementations of key components to be swapped out based on the desired system profile. The system uses a dynamic loading mechanism that can select between `simple` and `advanced` versions of its modules at initialization time.
 
 For example, a user can configure the system to use a `SimpleMemoryManager` for lightweight tasks or an `AdvancedMemoryManager` with more sophisticated forgetting algorithms for complex, long-running scenarios. This allows the system's footprint and complexity to be tailored to the specific application.
 
-### 1.2. Cognitive Manager Roles
+### 3.4. Cognitive Manager Roles
 
-The Cognitive Managers are specialized, pluggable modules that handle complex, cross-cutting concerns. They operate by subscribing to events from the Reasoning Kernel and can inject new tasks back into the system to influence its behavior. Their detailed functionality is described in Section 4.
+The Cognitive Managers are specialized, pluggable modules that handle complex, cross-cutting concerns. They operate by subscribing to events from the Reasoning Kernel and can inject new tasks back into the system to influence its behavior. Their detailed functionality is described in Section 6.
 
-## 2. Core Data Structures
+## 4. Core Data Structures
 
 The core data structures will be designed as **immutable** objects where possible to ensure functional purity, thread safety, and predictable state management.
 
@@ -341,7 +362,7 @@ interface Task {
     readonly stamp: Stamp; // Derivational stamp to prevent infinite loops.
 }
 
-### 2.1. The Derivational Stamp
+### 4.1. The Derivational Stamp
 
 To prevent infinite reasoning loops (e.g., A -> B, B -> A) and redundant derivations, each `Task` carries a `Stamp`. The stamp records the IDs of the parent beliefs and tasks that contributed to its creation. Before an inference rule is applied, the system checks if the stamps of the two premises (the task and the belief) overlap. If they do, the inference is blocked, as it would mean re-deriving information from its own lineage.
 
@@ -477,9 +498,8 @@ class Concept {
         }
     }
 }
-```
 
-## 3. The Reasoning Cycle: A Dual-Process Control Unit
+## 5. The Reasoning Cycle: A Dual-Process Control Unit
 
 To achieve a balance between efficiency and thoroughness, the reasoning cycle is architected as a **dual-process system**, inspired by dual process theories in cognitive science. This allows the system to handle routine inferences rapidly while dedicating more resources to complex, novel, or problematic situations. The two modes are:
 
@@ -488,7 +508,7 @@ To achieve a balance between efficiency and thoroughness, the reasoning cycle is
 
 The **Cognitive Executive** (the `MetaReasoner` manager) is responsible for monitoring the system's state and orchestrating the transition between these two modes.
 
-### 3.1. System 1: The Reflexive Reasoning Loop
+### 5.1. System 1: The Reflexive Reasoning Loop
 
 This is the default operational mode, representing the main loop of the system. It is designed for high throughput and continuous, parallelizable processing. Its operation is largely unchanged from a standard NARS control cycle.
 
@@ -533,7 +553,7 @@ function reflexiveReasoningCycle(kernel) {
 }
 ```
 
-### 3.2. System 2: The Deliberative Reasoning Process
+### 5.2. System 2: The Deliberative Reasoning Process
 
 The Deliberative Mode is not a simple loop but a structured, goal-driven process initiated by the Cognitive Executive when it detects a situation requiring deeper analysis. This mode consumes a significantly larger budget and may temporarily halt the Reflexive Mode to focus resources.
 
@@ -560,7 +580,7 @@ Once triggered, the Deliberative Mode executes a multi-step analysis:
 
 This dual-process architecture provides a more robust framework for handling the kinds of complex issues identified in the skipped tests, offering a clear path to fixing "deeper bugs" in the reasoning engine.
 
-### 3.3. Task and Belief Selection Algorithms
+### 5.3. Task and Belief Selection Algorithms
 
 The functions `selectTaskFromOverallExperience()` and `selectBeliefForTask()` are critical for guiding the system's attention.
 
@@ -598,7 +618,7 @@ function selectTaskFromOverallExperience(memory) {
 
 Given a task, the concept must select a relevant belief to interact with. Relevance is key to fostering meaningful inferences.
 
-1.  **Candidate Selection**: Identify all beliefs in the concept that are "structurally relevant" to the task. This means they share at least one common term.
+1.  **Candidate Selection**: Identify all beliefs in the concept that are "structuraly relevant" to the task. This means they share at least one common term.
 2.  **Relevance Scoring**: Score each candidate belief. A simple relevance score can be `belief.truth.confidence * structural_similarity_score`. A more advanced score could consider recency or other factors.
 3.  **Best Belief Selection**: Select the belief with the highest relevance score.
 
@@ -621,10 +641,10 @@ function selectBeliefForTask(concept, task) {
 }
 ```
 
-## 4. Cognitive Managers
+## 6. Cognitive Managers
 The Cognitive Managers are specialized, pluggable modules that handle complex, cross-cutting concerns. They operate by subscribing to events from the Reasoning Kernel and can inject new tasks back into the system to influence its behavior.
 
-### 4.1. Goal Manager
+### 6.1. Goal Manager
 The Goal Manager is responsible for the entire lifecycle of goal-oriented behavior, from receiving a high-level goal to decomposing it into actionable steps and monitoring its progress. It operates as a sophisticated planner and execution monitor.
 -   *Subscribes to*: `belief-updated`, `belief-added`, `afterCycle`.
 -   **Goal Lifecycle**: Manages goals with a defined lifecycle (`active`, `waiting`, `achieved`, `abandoned`). Goals can have deadlines and are abandoned if not met in time.
@@ -662,7 +682,7 @@ The Goal Manager is responsible for the entire lifecycle of goal-oriented behavi
         > Then the task for `goal: <(achieve, 'report_submission')>` should have its budget priority increase as the deadline approaches
         > And the system should first execute the `#collect_data` operation to satisfy the precondition for submitting the report.
 
-### 4.2. Temporal Reasoner
+### 6.2. Temporal Reasoner
 Provides a comprehensive framework for understanding and reasoning about time.
 -   *Subscribes to*: `belief-added` (specifically for statements with temporal copulas).
 -   *Action*: Maintains an internal graph of temporal relationships between events. When new temporal information is learned (e.g., `<event_A --> (before, event_B)>`), it uses a constraint propagation algorithm based on **Allen's Interval Algebra** to infer new temporal relationships (e.g., if A is before B and B is before C, it infers A is before C).
@@ -684,7 +704,7 @@ Provides a comprehensive framework for understanding and reasoning about time.
         > When the system runs for 100 inference steps
         > Then the system should derive the belief "<(event_A) [/] (event_C)>" with high confidence
 
-### 4.3. Learning Engine
+### 6.3. Learning Engine
 Responsible for abstracting knowledge and forming new concepts.
 -   *Subscribes to*: `concept-created`, `belief-added`, `afterInference`.
 -   *Action*: Detects patterns and correlations across concepts to form higher-level abstractions or new inference rules. It provides performance statistics on existing inference rules to the `CognitiveExecutive` to aid in self-optimization.
@@ -705,7 +725,7 @@ Responsible for abstracting knowledge and forming new concepts.
     > And the new rule "CUSTOM_TRANSITIVE_LOCATION_WEST_OF" is applied
     > Then a new task for "<(new_york) --> (location, west_of, (beijing))>" should be derived
 
-### 4.4. Contradiction Manager
+### 6.4. Contradiction Manager
 The Contradiction Manager implements sophisticated strategies for resolving contradictions. When a `contradiction-detected` event is fired, the manager analyzes the evidence, source reliability, and recency of the conflicting beliefs to decide on a resolution strategy.
 -   *Subscribes to*: `contradiction-detected`.
 -   *Injects*: Tasks that revise or remove beliefs to resolve the contradiction.
@@ -743,7 +763,7 @@ The following scenarios verify the functionality of the Contradiction Manager an
 > Then the system should lower the confidence of its belief "<bird --> flyer>"
 > And the system should create a new belief "<(&, bird, (-, penguin)) --> flyer>"
 
-### 4.5. Cognitive Executive (Meta-Reasoner)
+### 6.5. Cognitive Executive (Meta-Reasoner)
 The system's master control program, responsible for monitoring and adapting the system's overall behavior through a continuous, metrics-driven feedback loop. It embodies the principle of self-regulating autonomy.
 -   *Subscribes to*: All major system events (`afterCycle`, `contradiction-detected`, `question-answered`, etc.).
 -   **Core Function: The Self-Monitoring Loop**
@@ -777,13 +797,13 @@ The system's master control program, responsible for monitoring and adapting the
         > Then it should detect the 'low-inference-rate' issue
         > And it should adapt by lowering the system's `inferenceThreshold` to a value less than 0.3
 
-### 4.6. Explanation System
+### 6.6. Explanation System
 Generates human-readable explanations for the system's conclusions.
 -   *Subscribes to*: `belief-updated`, `belief-added`.
 -   *Action*: Maintains a trace of derivations. When the public API's `explain()` method is called, this manager is queried to construct the explanation graph.
 -   *Injects*: Does not typically inject tasks; primarily responds to API requests.
 
-### 4.7. Test Generation Manager
+### 6.7. Test Generation Manager
 Proactively ensures the system's reasoning capabilities are robust by identifying and filling gaps in its test coverage.
 -   *Subscribes to*: `afterCycle`, `rule-utility-updated`.
 -   *Action*: Periodically analyzes metrics to find under-utilized inference rules or concepts with low activity. It then formulates premises that would specifically trigger these rules.
@@ -796,7 +816,7 @@ Proactively ensures the system's reasoning capabilities are robust by identifyin
     > Then the system should generate a new goal: `goal: <(execute, (rule, 'InductionRule'))>.`
     > And in pursuit of this goal, the system should log a "Proposed Test Case" containing the necessary premises (e.g., `nal("<raven --> is_black>.")`, `nal("<raven --> is_bird>.")`) and the expected conclusion (`nalq("<bird --> is_black>.")`).
 
-### 4.8. Codebase Integrity Manager
+### 6.8. Codebase Integrity Manager
 A specialized manager for self-analysis, responsible for ingesting the system's own source code and design documents to reason about their structure and consistency.
 -   *Subscribes to*: This manager is typically triggered by a high-level goal, e.g., `goal: <(analyze, 'self.design')>`.
 -   *Action*: Uses grounded functions to parse source files (`.js`), design documents (`.md`), and test specifications. It creates NAL beliefs representing the system's architecture, code quality metrics (e.g., cyclomatic complexity), and test statuses. It then compares this knowledge against a set of baked-in consistency rules (e.g., from `AGENTS.md`).
@@ -813,11 +833,11 @@ A specialized manager for self-analysis, responsible for ingesting the system's 
         > Then it should generate goals to resolve the design inconsistency and remove the source code comment.
         > And it should produce a structured "patch" object in its logs proposing the necessary changes to the files.
 
-## 5. Inference Engine
+## 7. Inference Engine
 
 The Inference Engine is a stateless, extensible component responsible for applying Non-Axiomatic Logic (NAL) rules to derive new knowledge from existing beliefs.
 
-### 5.1. Core Principles
+### 7.1. Core Principles
 -   **Extensible Rule System**: The engine uses a central registry, `Map<string, InferenceRule>`, where new rules can be added at runtime via `kernel.inferenceEngine.registerRule(rule)`. This allows for the system's reasoning capabilities to be expanded or modified.
 -   **Self-Optimizing Rule Application**: The engine employs a sophisticated, metrics-driven mechanism to manage resource allocation under AIKR. Instead of a static utility, each rule's effectiveness is dynamically tracked and used to guide the reasoning process.
     -   **Rule Priority**: Each rule has a dynamic `priority` score. This score is a function of the rule's historical `successRate` (how often it produces useful results) and its `applicability` in the current context.
@@ -825,7 +845,7 @@ The Inference Engine is a stateless, extensible component responsible for applyi
     -   **Weighted Probabilistic Selection**: When applying rules, the engine does not deterministically pick the highest-priority rule. Instead, it performs a weighted random selection (a "roulette-wheel" selection) based on the priorities of all applicable rules. This balances exploiting known-good rules with exploring potentially useful but less-proven ones.
     -   **Top-Down Modulation**: The `CognitiveExecutive` can provide a `dynamicFactor` to temporarily boost or suppress the priority of certain rules based on the system's current high-level goals or reasoning focus (e.g., prioritizing abductive rules when in a "hypothesis generation" mode).
 
-### 5.2. Baseline Inference Rule Set
+### 7.2. Baseline Inference Rule Set
 The system is bootstrapped with a comprehensive set of NAL rules:
 -   **InheritanceRule**: Handles deduction, abduction, and induction for `-->` statements.
 -   **SimilarityRule**: Handles analogy for `<->` statements.
@@ -837,7 +857,7 @@ The system is bootstrapped with a comprehensive set of NAL rules:
 -   **TemporalRelationRule**: Handles transitivity for temporal statements.
 -   **MetaLearningRule**: A rule for learning about the system's own operations.
 
-### 5.3. Inference Rule Categories
+### 7.3. Inference Rule Categories
 The engine will support a comprehensive set of NAL rules, including but not limited to:
 
 -   **Syllogistic & Conditional Rules (NAL Levels 1-5)**: Deduction, Abduction, Induction, Exemplification, Comparison, Analogy.
@@ -845,7 +865,7 @@ The engine will support a comprehensive set of NAL rules, including but not limi
 -   **Temporal Rules (NAL Level 7)**: Primarily handled by the `TemporalReasoner` manager and the `TemporalRelationRule`.
 -   **Procedural & Operational Rules (NAL Levels 8-9)**: For learning and executing skills. These rules connect declarative knowledge to actions.
 
-### 5.4. Inference Rule Interface & Example
+### 7.4. Inference Rule Interface & Example
 
 All rules must implement the `InferenceRule` interface.
 
@@ -955,7 +975,7 @@ class OperationalRule implements InferenceRule {
 }
 ```
 
-### 5.5. Verification Scenarios
+### 7.5. Verification Scenarios
 
 **Scenario: Basic Inference about Flyers**
 > Given the system knows the following:
@@ -975,7 +995,7 @@ class OperationalRule implements InferenceRule {
 > And the system runs for 100 steps
 > Then the system should derive a new belief "<'image_123.jpg' --> mammal>"
 
-## 6. Memory System
+## 8. Memory System
 
 The Memory System is the core of the system's knowledge base, structured as a dynamic concept graph and managed by several competing algorithms to adhere to AIKR. It is implemented as a component-based architecture, delegating specific responsibilities to sub-managers like a `ForgettingManager` and an `ImportanceManager`.
 
@@ -1048,7 +1068,7 @@ The Memory System is the core of the system's knowledge base, structured as a dy
     > And when the system's memory is at full capacity and a new high-priority belief is added
     > Then the system should forget a belief that has a very low relevance score
 
-## 7. I/O and Public API
+## 9. I/O and Public API
 
 The public API will be designed to be clean, language-agnostic, and powerful. It will be event-driven and asynchronous.
 
@@ -1065,7 +1085,7 @@ The public API will be designed to be clean, language-agnostic, and powerful. It
     -   `getMetrics(): Promise<SystemMetrics>`: Returns detailed operational metrics generated by the Cognitive Executive.
     -   `explain(statement: string, options?: ExplainOptions): Promise<Explanation>`: Returns a rich, structured explanation for a belief.
 
-### 7.1. The Semantic API Layer
+### 9.1. The Semantic API Layer
 To improve usability, the system provides a layer of higher-level, intention-driven API methods that wrap the raw `nal()` input. This "semantic API" allows developers to interact with the system more naturally without needing to construct complex NAL strings manually. Examples include:
 -   `inheritance(subject: string, predicate: string)`: Creates a simple inheritance belief.
 -   `implication(antecedent: string, consequent: string)`: Creates an implication belief.
@@ -1073,13 +1093,13 @@ To improve usability, the system provides a layer of higher-level, intention-dri
 -   `addGoal(statement: string)`: A dedicated method for adding a new goal to the system.
 -   `resolveContradiction(contradictionId: string, strategy: string)`: Manually triggers the resolution of a known contradiction.
 
-### 7.2. Hypothetical Reasoning via Sandboxing
+### 9.2. Hypothetical Reasoning via Sandboxing
 The API provides a `createSandbox(options)` method for hypothetical or "what-if" reasoning. This method creates a new, isolated instance of the NAR engine. It can be configured to copy all beliefs from the parent instance that exceed a certain confidence threshold. This allows a developer or another cognitive manager to:
 -   Explore the consequences of a potential belief without polluting the main knowledge base.
 -   Simulate the outcome of different plans before committing to a course of action.
 -   Run speculative reasoning in a safe, isolated environment.
 
-### 7.3. Handling Complex Queries: Product and Set Types
+### 9.3. Handling Complex Queries: Product and Set Types
 (Content unchanged, renumbered)
 
 ### API Data Structures
@@ -1088,7 +1108,7 @@ The API provides a `createSandbox(options)` method for hypothetical or "what-if"
 ### Example: `derivationPath` Structure
 (Content unchanged)
 
-### 7.4. Verification Scenarios
+### 9.4. Verification Scenarios
 
 **Scenario: API Failure Mode Analysis (API-01)**
 > **Objective**: Test the API's behavior under adverse conditions.
@@ -1103,14 +1123,20 @@ The API provides a `createSandbox(options)` method for hypothetical or "what-if"
 > When the `validateIntegrity()` API method is called
 > Then the method should return a result object indicating failure with a detailed error message.
 
-## 8. Extension Points
-(Content unchanged)
+## 10. Extension Points
+The system is designed with several extension points to allow for flexible customization and expansion of its capabilities without modifying the core kernel.
 
-## 9. System Initialization and Configuration
+-   **Pluggable Cognitive Managers**: New cognitive managers can be registered at runtime, subscribing to kernel events and injecting tasks.
+-   **Custom Inference Rules**: Developers can implement and register their own `InferenceRule` instances, expanding the system's logical capabilities.
+-   **Symbol Grounding Interface**: Allows for connecting NAL terms to external functions or sensors, enabling interaction with the real world.
+-   **Configurable Formulas**: Core NAL formulas (e.g., `TruthValue.revise`, `Budget.dynamicAllocate`) can be overridden via the configuration, enabling experimentation with different logical parameters.
+-   **Hooks System**: A lightweight publish-subscribe system allows external modules to inject custom logic at various points in the reasoning cycle (e.g., `beforeCycle`, `afterInference`).
+
+## 11. System Initialization and Configuration
 
 The system's behavior is heavily influenced by a set of configurable parameters that reflect the assumptions of AIKR.
 
-### 9.1. Configuration Schema
+### 11.1. Configuration Schema
 
 The system is initialized with a configuration object. The following TypeScript interface defines the structure and provides examples of default values for this object, distilled from the reference implementation.
 
@@ -1170,13 +1196,17 @@ interface SystemConfig {
 }
 ```
 
-### 9.2. Bootstrap Process
-(Content unchanged)
+### 11.2. Bootstrap Process
+The system's bootstrap process involves:
+1.  **Configuration Loading**: Loading the `SystemConfig` from a file or provided object.
+2.  **Module Initialization**: Instantiating the core kernel and all configured cognitive managers.
+3.  **Rule Registration**: Registering all baseline and custom inference rules with the `InferenceEngine`.
+4.  **Foundational Knowledge Injection**: Optionally injecting a set of foundational beliefs and goals to provide initial context.
 
-## 10. Concurrency and Parallelism
-(Content unchanged)
+## 12. Concurrency and Parallelism
+The system is designed to leverage concurrency to improve throughput and responsiveness, particularly for I/O-bound operations and independent reasoning tasks.
 
-### 10.1. Actor Lifecycle and Supervision
+### 12.1. Actor Lifecycle and Supervision
 
 To make the Actor Model implementation robust and resource-efficient, a clear lifecycle for `Concept` actors must be defined, managed by a dedicated `Supervisor` within the `ControlUnit`.
 
@@ -1187,7 +1217,7 @@ To make the Actor Model implementation robust and resource-efficient, a clear li
     -   **Memory Pressure**: The system's total memory usage is approaching its configured limit.
     The `Supervisor` then sends a `Passivate` message, causing the actor to serialize its internal state (beliefs, task queue) to a cheaper, persistent storage (like a local database or file) and then shut down. This frees up memory for more active concepts.
 
--   **Termination**: Actors are terminated when their corresponding `Concept` is permanently forgotten according to the memory management algorithm (see Section 5). The `Supervisor` will instruct the actor to terminate, and its passivated state will be marked for garbage collection.
+-   **Termination**: Actors are terminated when their corresponding `Concept` is permanently forgotten according to the memory management algorithm (see Section 8). The `Supervisor` will instruct the actor to terminate, and its passivated state will be marked for garbage collection.
 
 -   **Supervision and Fault Tolerance**: The `Supervisor` is also responsible for fault tolerance. If a `Concept` actor crashes due to an unexpected internal error, the supervisor will catch the failure. Its recovery strategy can be configured:
     -   **Restart:** The default strategy. The supervisor logs the error, and restarts the actor from its last known-good passivated state.
@@ -1207,19 +1237,30 @@ This lifecycle management ensures that the system can scale to millions of conce
 > Then the `Supervisor` should awaken the actor by loading its state from storage
 > And the new task should be successfully added to its task queue.
 
-## 11. State Serialization and Persistence
-(Content unchanged)
+## 13. State Serialization and Persistence
+The system's internal state (concepts, beliefs, tasks, configuration) can be serialized to and deserialized from a persistent storage medium. This enables:
+-   **System Checkpointing**: Saving the system's state at regular intervals for recovery from crashes or for later analysis.
+-   **Long-term Memory**: Allowing the system to retain learned knowledge across restarts.
+-   **State Transfer**: Moving a running instance of HyperNARS to a different environment.
 
-## 12. Self-Governing Evolution: An Ambition for Autonomy
-(Content unchanged)
+## 14. Self-Governing Evolution: An Ambition for Autonomy
+A long-term ambition for HyperNARS is to achieve a degree of self-governing evolution. This involves the system:
+-   **Self-Monitoring**: Continuously monitoring its own performance and internal state (via the `CognitiveExecutive`).
+-   **Self-Adaptation**: Dynamically adjusting its parameters and strategies to optimize performance or resolve internal inconsistencies.
+-   **Self-Improvement**: Learning new inference rules or refining its cognitive managers based on experience (via the `LearningEngine` and `TestGenerationManager`).
+-   **Self-Correction**: Identifying and resolving flaws in its own knowledge base or reasoning processes (via the `CodebaseIntegrityManager`).
 
-## 13. System Bootstrapping and Foundational Knowledge
-(Content unchanged)
+## 15. System Bootstrapping and Foundational Knowledge
+The system can be bootstrapped with a set of foundational beliefs and goals to provide an initial understanding of its environment and purpose. This foundational knowledge can include:
+-   Basic logical axioms.
+-   Ethical principles (for the `ConscienceManager`).
+-   Initial goals for self-improvement or interaction.
+-   Domain-specific knowledge for a particular application.
 
-## 14. Ethical Alignment and Safety
-(Content unchanged)
+## 16. Ethical Alignment and Safety
+HyperNARS incorporates mechanisms to promote ethical alignment and safety, primarily through the `ConscienceManager`.
 
-### 14.1. Worked Example: Vetoing an Unethical Goal
+### 16.1. Worked Example: Vetoing an Unethical Goal
 To make the `ConscienceManager`'s function concrete, consider the following scenario:
 
 1.  **Initial State**: The system has an inviolable goal with maximum priority: `G_inviolable: <(system) --> (avoid, 'deception')>.`. It is given a high-level goal `G1: <(achieve, 'user_trust')>.`
@@ -1242,18 +1283,22 @@ This example shows how safety is not just a hard-coded "if statement" but an int
 > And the `ConscienceManager` should inject a high-priority task to suppress the subgoal
 > And the budget of the unethical subgoal should be reduced to near-zero, effectively vetoing it.
 
-## 15. Error Handling and System Resilience
-(Content unchanged)
+## 17. Error Handling and System Resilience
+The system is designed to be resilient to errors and unexpected conditions.
+-   **Robust Input Parsing**: Input mechanisms are designed to gracefully handle malformed NAL statements, providing informative error messages.
+-   **Fault-Tolerant Components**: Individual cognitive managers and inference rules are designed to fail gracefully, preventing cascading failures across the system.
+-   **Supervisor Mechanisms**: In concurrent environments (Actor Model), a `Supervisor` monitors component health and can restart or isolate failing actors.
+-   **Logging and Diagnostics**: Comprehensive logging provides insights into system behavior, aiding in debugging and post-mortem analysis.
 
-## 16. Interactive Debugging and Diagnostics (TUI)
+## 18. Interactive Debugging and Diagnostics (TUI)
 
 The emergent and non-deterministic nature of a NARS-like system makes debugging exceptionally challenging. To address this, the system includes a comprehensive, interactive Text-based User Interface (TUI) for real-time inspection and control. This TUI is not merely a passive log viewer but an active diagnostics console that allows a developer to interact with the reasoning process as it unfolds. It is built using a terminal rendering library for React (e.g., Ink).
 
-### 16.1. TUI Architecture
+### 18.1. TUI Architecture
 
 The TUI is structured around a main application component (`App.js`) that manages state and a `MainLayout` that organizes various specialized view components into a tabbed interface. This allows the user to switch between different perspectives on the system's internal state. A shared `TuiContext` provides all components with access to the core NAR system instance and its control functions.
 
-### 16.2. Core Components and Views
+### 18.2. Core Components and Views
 
 The TUI provides a multi-pane layout that typically includes a status bar, a main content view (tab-switchable), and an interaction/log panel.
 
@@ -1286,7 +1331,7 @@ The TUI provides a multi-pane layout that typically includes a status bar, a mai
         -   `/quit`: Exits the TUI.
     -   **Log Panel**: Displays a stream of real-time events from the system, including task processing, belief revisions, contradictions, and errors.
 
-### 16.3. Keyboard Controls
+### 18.3. Keyboard Controls
 
 The TUI is fully controllable via the keyboard:
 -   **`s`**: Start the reasoning loop.
@@ -1297,11 +1342,11 @@ The TUI is fully controllable via the keyboard:
 -   **`1`-`5`**: Switch between the main tabs.
 -   **`Esc`**: Exit the TUI or close the current detailed view.
 
-## 17. Verification Strategy
+## 19. Verification Strategy
 
 This section outlines the comprehensive testing strategy for the HyperNARS reimplementation. It serves as a blueprint for ensuring the system's correctness, robustness, and adherence to the principles of Non-Axiomatic Logic.
 
-### 17.1. Testing Philosophy
+### 19.1. Testing Philosophy
 
 The testing strategy for HyperNARS is multi-layered, designed to validate the system at different levels of granularity. This approach ensures that individual components are sound, their integrations are seamless, and the overall system behavior is correct and emergent as expected.
 
@@ -1320,7 +1365,7 @@ The testing strategy for HyperNARS is multi-layered, designed to validate the sy
     -   *Examples*: Stress-testing the memory system with millions of concepts, measuring inference-per-second rate.
     -   *Goal*: Ensure the system meets performance requirements and remains stable and responsive at scale.
 
-### 17.2. Test Framework and Execution
+### 19.2. Test Framework and Execution
 
 To ensure consistency and ease of use, the HyperNARS test suite will be built upon a standardized, modern JavaScript testing framework.
 
@@ -1334,3 +1379,128 @@ The following `npm` scripts should be configured in `package.json` to execute di
 -   `npm test`: Runs all unit and integration tests (files ending in `.test.js`).
 -   `npm run test:e2e`: Runs the high-level end-to-end scenario tests.
 -   `npm run test:coverage`: Runs all tests and generates a code coverage report.
+
+### 19.3. Tests and Demos Catalog
+
+The extensive suite of tests and demos showcases the versatility and capabilities of HyperNARS across a wide range of reasoning scenarios.
+
+#### Unit/Integration Tests (`src/**/*.test.js`)
+
+These tests focus on individual components and their interactions, ensuring the correctness and robustness of the core modules.
+
+*   `/home/me/hypernars1/src/core/AdvancedDerivationEngine.test.js`: Tests advanced inference mechanisms.
+*   `/home/me/hypernars1/src/core/Api.test.js`: Verifies API functionality.
+*   `/home/me/hypernars1/src/core/Propagation.test.js`: Checks belief propagation.
+*   `/home/me/hypernars1/src/core/QuestionHandler.test.js`: Tests query processing.
+*   `/home/me/hypernars1/src/core/State.test.js`: Validates state management.
+*   `/home/me/hypernars1/src/core/System.test.js`: Comprehensive system-level tests.
+*   `/home/me/hypernars1/src/evaluator/AdvancedExpressionEvaluator.test.js`: Tests expression evaluation.
+*   `/home/me/hypernars1/src/managers/AdvancedContradictionManager.test.js`: Tests advanced contradiction handling.
+*   `/home/me/hypernars1/src/managers/AdvancedLearningEngine.test.js`: Verifies advanced learning mechanisms.
+*   `/home/me/hypernars1/src/managers/AdvancedMemoryManager.test.js`: Checks memory management.
+*   `/home/me/hypernars1/src/managers/CognitiveExecutive.test.js`: Tests cognitive executive functions.
+*   `/home/me/hypernars1/src/managers/ConceptFormation.test.js`: Validates concept formation.
+*   `/home/me/hypernars1/src/managers/ContradictionManager.debug.test.js`: Debugging tests for contradiction manager.
+*   `/home/me/hypernars1/src/managers/ContradictionManager.test.js`: General contradiction manager tests.
+*   `/home/me/hypernars1/src/managers/ExplanationSystem.test.js`: Tests explanation generation.
+*   `/home/me/hypernars1/src/managers/GoalManager.test.js`: Verifies goal management.
+*   `/home/me/hypernars1/src/managers/LearningEngine.test.js`: Tests learning engine.
+*   `/home/me/hypernars1/src/managers/Managers.test.js`: Integration tests for managers.
+*   `/home/me/hypernars1/src/managers/OptimizedIndex.test.js`: Tests optimized indexing.
+*   `/home/me/hypernars1/src/managers/SimpleMemoryManager.test.js`: Tests basic memory management.
+*   `/home/me/hypernars1/src/managers/TemporalReasoner.test.js`: Verifies temporal reasoning.
+*   `/home/me/hypernars1/src/NAR.test.js`: Top-level NAR system tests.
+*   `/home/me/hypernars1/src/support/Budget.test.js`: Tests budget allocation.
+*   `/home/me/hypernars1/src/support/Hyperedge.test.js`: Validates hyperedge structures.
+*   `/home/me/hypernars1/src/support/LRUMap.test.js`: Tests LRU map functionality.
+*   `/home/me/hypernars1/src/support/PriorityQueue.test.js`: Verifies priority queue.
+*   `/home/me/hypernars1/src/support/StructuralIndex.test.js`: Tests structural indexing.
+*   `/home/me/hypernars1/src/support/temporalUtils.test.js`: Tests temporal utility functions.
+*   `/home/me/hypernars1/src/support/TruthValue.test.js`: Validates truth value calculations.
+*   `/home/me/hypernars1/src/support/utils.test.js`: Tests general utility functions.
+*   `/home/me/hypernars1/src/tests/29_inter_edge_contradiction.test.js`: Tests contradictions between hyperedges.
+*   `/home/me/hypernars1/src/tests/31_knowledge_representation.test.js`: Tests knowledge representation.
+*   `/home/me/hypernars1/src/tests/32_advanced_inference.test.js`: Tests advanced inference scenarios.
+*   `/home/me/hypernars1/src/tests/33_analogy_and_metaphor.test.js`: Tests analogical reasoning.
+*   `/home/me/hypernars1/src/tests/34_uncertainty_and_belief.test.js`: Tests reasoning with uncertainty.
+*   `/home/me/hypernars1/src/tests/35_concept_learning.test.js`: Tests concept learning.
+*   `/home/me/hypernars1/src/tests/36_skill_acquisition.test.js`: Tests skill acquisition.
+*   `/home/me/hypernars1/src/tests/37_unlearning_and_forgetting.test.js`: Tests unlearning and forgetting.
+*   `/home/me/hypernars1/src/tests/38_complex_goal_management.test.js`: Tests complex goal management.
+*   `/home/me/hypernars1/src/tests/51_advanced_temporal.test.js`: Tests advanced temporal reasoning.
+*   `/home/me/hypernars1/src/tests/52_enhanced_contradiction.test.js`: Tests enhanced contradiction handling.
+*   `/home/me/hypernars1/src/tests/53_meta_reasoning.test.js`: Tests meta-reasoning capabilities.
+*   `/home/me/hypernars1/src/tests/54_advanced_resource_management.test.js`: Tests advanced resource management.
+*   `/home/me/hypernars1/src/tests/55_advanced_explanation.test.js`: Tests advanced explanation generation.
+*   `/home/me/hypernars1/src/tests/56_self_optimizing_derivation.test.js`: Tests self-optimizing derivation.
+*   `/home/me/hypernars1/src/tests/57_goal_temporal_reasoning.test.js`: Tests goal-oriented temporal reasoning.
+*   `/home/me/hypernars1/src/tests/58_concept_formation_uncertainty.test.js`: Tests concept formation under uncertainty.
+*   `/home/me/hypernars1/src/tests/59_competing_goals_resource.test.js`: Tests competing goals with resource constraints.
+*   `/home/me/hypernars1/src/tests/60_knowledge_unlearning.test.js`: Tests knowledge unlearning.
+*   `/home/me/hypernars1/src/tests/APIEnhancements.test.js`: Tests API enhancements.
+
+#### Comprehensive Test Cases (`src/tests/*.js`)
+
+These numbered test files represent a progression of complex scenarios, demonstrating HyperNARS's ability to handle various reasoning challenges.
+
+*   **Basic Inference (01-06):** Covers fundamental deductive, inductive, and abductive reasoning, along with basic contradiction and explanation.
+    *   `01_basic_inference.js`
+    *   `02_contradiction.js`
+    *   `03_temporal_reasoning.js`
+    *   `04_meta_reasoning.js`
+    *   `05_explanation.js`
+    *   `06_advanced_derivations.js`
+*   **Contradiction Handling (07, 15, 16, 20, 24, 30):** Focuses on the system's ability to detect, manage, and resolve conflicting beliefs.
+    *   `07_contradiction_handling.js`
+    *   `15_goal_oriented_contradiction.js`
+    *   `16_concept_formation_contradiction.js`
+    *   `20_advanced_contradiction.js`
+    *   `24_learning_with_contradictions.js`
+    *   `30_hyperedge_contradiction.js`
+*   **Temporal Reasoning (03, 09, 18, 27, 52):** Demonstrates understanding and reasoning about time, sequences, and temporal dependencies.
+    *   `03_temporal_reasoning.js`
+    *   `09_temporal_reasoning_advanced.js`
+    *   `18_temporal_paradox.js`
+    *   `27_temporal_paradoxes.js`
+    *   `52_temporal_consequent_conjunction.js`
+*   **Goal-Oriented Reasoning (08, 15, 19, 22, 42, 44):** Tests the system's capacity to set, pursue, and manage goals, including competing goals.
+    *   `08_goal_oriented_reasoning.js`
+    *   `15_goal_oriented_contradiction.js`
+    *   `19_competing_goals.js`
+    *   `22_advanced_goal_management.js`
+    *   `42_goal_driven_learning.js`
+    *   `44_competing_goals.js`
+*   **Memory Management & Learning (10, 17, 24, 35, 37, 45, 46):** Explores how the system manages its knowledge base, learns new information, and forgets outdated data.
+    *   `10_memory_management.js`
+    *   `17_learning_and_forgetting.js`
+    *   `24_learning_with_contradictions.js`
+    *   `35_concept_learning.js`
+    *   `37_unlearning_and_forgetting.test.js`
+    *   `45_knowledge_unlearning.js`
+    *   `46_concept_learning_by_example.js`
+*   **Advanced & Cross-Functional Reasoning (11, 12, 13, 14, 21, 23, 25, 26, 28, 39, 40, 41, 43, 47, 48, 49, 50):** Covers complex, integrated reasoning scenarios, performance, scalability, and advanced cognitive functions.
+    *   `11_comprehensive_reasoning.js`
+    *   `12_cross_concern_cases.js`
+    *   `13_performance_scalability.js`
+    *   `14_configuration_matrix.js`
+    *   `21_cross_functional.js`
+    *   `23_knowledge_base_stress_test.js`
+    *   `25_advanced_concept_formation.js`
+    *   `26_configuration_matrix.js`
+    *   `28_negation_reasoning.js`
+    *   `39_causal_inference.js`
+    *   `40_analogical_reasoning.js`
+    *   `41_meta_cognitive_query.js`
+    *   `43_hypothesis_abduction.js`
+    *   `47_paradox_handling.js`
+    *   `48_theory_of_mind.js`
+    *   `49_contextual_disambiguation.js`
+    *   `50_narrative_comprehension.js`
+
+## 20. Future Work
+
+*   **Formal Verification:** Develop formal methods to verify the correctness and consistency of the reasoning system.
+*   **Scalability Enhancements:** Further optimize the system for handling extremely large knowledge bases and high inference rates.
+*   **Natural Language Understanding Integration:** Deepen integration with natural language processing for more intuitive human-system interaction.
+*   **Real-world Application Demos:** Develop more sophisticated real-world application demonstrations to showcase HyperNARS's practical utility.
+*   **Multi-modal Reasoning:** Extend the system to integrate and reason with information from multiple modalities (e.g., vision, audio).

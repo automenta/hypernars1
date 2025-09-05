@@ -1,27 +1,14 @@
 # HyperNARS
 
-## THIS IS AN UNTESTED GENERAL-PURPOSE REASONING SYSTEM DERIVED FROM NARS (NON-AXIOMATIC REASONING SYSTEM)
+## A General-Purpose Reasoning System Derived from NARS
 
-## USE AT YOUR OWN RISK
+HyperNARS is an experimental implementation of a Non-Axiomatic Reasoning System (NARS), designed for general-purpose intelligence. It aims to process information, learn from experience, and reason under uncertainty and resource limitations, similar to human cognition.
 
-**Seed** - `prompt.md` - This is the original content used to start the process. This can always be improved, requiring
-restarting the development process.
+**USE AT YOUR OWN RISK** - This is an ongoing development project.
 
-**Code** - `hypernars.?.js.md` - markdown files containing mostly JavaScript source code. the numbers are the version,
-derived directly from the previous. it's possible that some data was lost between iterations.
+## Design Specification
 
-**Enhancements** - `enhance.?.md` - proposals for design enhancements, often with source code. each file includes
-several proposals and a summary. among the files, there is some overlap that should be clustered and synthesized.
-
-## TODO
-
-- Apply the best `enhance.?.md` enhancements to `hypernars.4.js.md`
-- Develop comprehensive Unit Tests
-- Test System
-- Develop API
-- Develop GUI
-- Formalize specification
-- Translate to other architectures
+A comprehensive and detailed design specification is available in `DESIGN_SPECIFICATION.md`. This document provides a complete overview of the system's architecture, core concepts, cognitive managers, inference engine, memory system, API, and a comprehensive catalog of tests and demos. It is intended to guide future development and reimplementation efforts.
 
 ## Development
 
